@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OMR Exam Modes</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Segoe UI, sans-serif;
+}
+
+body{
+    background:linear-gradient(135deg,#000,#111);
+    color:white;
+    padding-top:120px; /* Space for fixed header */
+    padding-left:15px;
+    padding-right:15px;
+    padding-bottom:80px;
+}
+
+.container{
+    max-width:1200px;
+    margin:auto;
+}
+
+/* Fixed Question Box at Top */
+.fixed-question-box{
+    position:fixed;
+    top:0;
+    left:0;
+    right:0;
+    background:rgba(0,0,0,0.98);
+    border-bottom:2px solid rgba(0,255,204,0.3);
+    padding:15px;
+    z-index:1000;
+    backdrop-filter:blur(10px);
+    box-shadow:0 4px 20px rgba(0,0,0,0.5);
+}
+
+.fixed-question-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:10px;
+}
+
+.fixed-question-header label{
+    font-weight:bold;
+    color:#00ffcc;
+    font-size:16px;
+}
+
+.toggle-fixed-question{
+    background:rgba(255,255,255,0.1);
+    border:1px solid rgba(255,255,255,0.2);
+    color:white;
+    padding:5px 12px;
+    border-radius:20px;
+    cursor:pointer;
+    font-size:12px;
+    transition:all 0.3s;
+}
+
+.toggle-fixed-question:hover{
+    background:rgba(255,255,255,0.2);
+}
+
+.fixed-question-content{
+    max-height:0;
+    overflow:hidden;
+    transition:max-height 0.3s ease;
+}
+
+.fixed-question-content.expanded{
+    max-height:300px;
+    overflow-y:auto;
+}
+
+.fixed-textarea{
+    width:100%;
+    height:200px;
+    background:rgba(0,0,0,0.5);
+    border:1px solid rgba(255,255,255,0.2);
+    border-radius:10px;
+    color:white;
+    padding:10px;
+    resize:none;
+    font-size:14px;
+    line-height:1.5;
+}
+
+.fixed-textarea:focus{
+    outline:none;
+    border-color:rgba(0,255,204,0.5);
+    box-shadow:0 0 10px rgba(0,255,204,0.2);
+}
+
+.header{
+    text-align:center;
+    margin-bottom:15px;
+    position:sticky;
+    top:120px; /* Below fixed question box */
+    background:linear-gradient(135deg,#000,#111);
+    padding:10px 0;
+    z-index:100;
+    backdrop-filter:blur(10px);
+}
+
+.mode-buttons{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(120px,1fr));
+    gap:10px;
+    margin-bottom:15px;
+}
+
+.mode-buttons button{
+    padding:12px;
+    border:none;
+    border-radius:10px;
+    background:rgba(255,255,255,0.08);
+    color:white;
+    cursor:pointer;
+    transition:0.3s;
+    backdrop-filter:blur(6px);
+    border:1px solid rgba(255,255,255,0.1);
+    font-size:14px;
+    font-weight:500;
+}
+
+.mode-buttons button:hover{
+    background:rgba(255,255,255,0.15);
+    transform:translateY(-2px);
+}
+
+/* Question Box - Fixed Position */
+.question-box{
+    position:fixed;
+    bottom:0;
+    left:0;
+    right:0;
+    background:rgba(0,0,0,0.95);
+    border-radius:15px 15px 0 0;
+    padding:15px;
+    backdrop-filter:blur(10px);
+    border:1px solid rgba(255,255,255,0.1);
+    border-bottom:none;
+    z-index:1000;
+    transform:translateY(calc(100% - 50px));
+    transition:transform 0.3s ease;
+}
+
+.question-box.expanded{
+    transform:translateY(0);
+    max-height:50vh;
+    overflow-y:auto;
+}
+
+.question-box-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:10px;
+    cursor:pointer;
+}
+
+.question-box-header label{
+    font-weight:bold;
+    color:#00ffcc;
+}
+
+.toggle-icon{
+    font-size:20px;
+    transition:transform 0.3s;
+}
+
+.question-box.expanded .toggle-icon{
+    transform:rotate(180deg);
+}
+
+textarea{
+    width:100%;
+    height:200px;
+    background:rgba(0,0,0,0.4);
+    border:1px solid rgba(255,255,255,0.1);
+    border-radius:10px;
+    color:white;
+    padding:10px;
+    resize:none;
+    font-size:14px;
+}
+
+/* Exam Sheet */
+.exam-sheet{
+    background:rgba(255,255,255,0.04);
+    border-radius:15px;
+    padding:15px;
+    backdrop-filter:blur(10px);
+    border:1px solid rgba(255,255,255,0.08);
+    margin-bottom:70px;
+}
+
+.timer{
+    text-align:right;
+    margin-bottom:15px;
+    color:#00ffcc;
+    font-weight:bold;
+    font-size:16px;
+}
+
+.omr-grid{
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    gap:10px;
+}
+
+.question-row{
+    background:rgba(255,255,255,0.03);
+    padding:10px;
+    border-radius:10px;
+    font-size:14px;
+    margin-bottom:8px;
+    transition:all 0.3s ease;
+}
+
+.question-row:hover{
+    background:rgba(255,255,255,0.05);
+}
+
+.question-number{
+    font-weight:bold;
+    margin-bottom:8px;
+    color:#00ffcc;
+}
+
+.options{
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    gap:8px;
+    margin-bottom:8px;
+}
+
+.bubble{
+    width:100%;
+    aspect-ratio:1;
+    max-width:40px;
+    border:2px solid #aaa;
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    font-size:12px;
+    transition:all 0.2s;
+    margin:0 auto;
+}
+
+.bubble:hover:not(.locked){
+    background:rgba(255,255,255,0.15);
+    transform:scale(1.1);
+}
+
+.selected{
+    background:white;
+    color:black;
+    border-color:white;
+    font-weight:bold;
+}
+
+.locked .bubble{
+    pointer-events:none;
+    opacity:0.7;
+}
+
+.check-buttons{
+    display:flex;
+    gap:8px;
+    justify-content:center;
+}
+
+.check-btn{
+    flex:1;
+    border:none;
+    padding:6px 12px;
+    font-size:12px;
+    border-radius:6px;
+    cursor:pointer;
+    color:white;
+    transition:all 0.2s;
+    font-weight:500;
+}
+
+.check-btn:hover{
+    transform:scale(1.05);
+}
+
+.right-btn{ background:#00aa66; }
+.wrong-btn{ background:#aa0033; }
+
+.correct-mark{ 
+    background:rgba(0,255,150,0.12); 
+    border:1px solid rgba(0,255,150,0.3);
+}
+.wrong-mark{ 
+    background:rgba(255,0,80,0.12); 
+    border:1px solid rgba(255,0,80,0.3);
+}
+
+.stats{
+    margin-top:15px;
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:10px;
+    font-weight:bold;
+    font-size:14px;
+}
+
+.stat-item{
+    background:rgba(255,255,255,0.05);
+    padding:10px;
+    border-radius:10px;
+    text-align:center;
+}
+
+/* Results Button */
+.results-btn-container{
+    position:fixed;
+    bottom:20px;
+    right:20px;
+    z-index:1001;
+}
+
+.results-btn{
+    padding:12px 24px;
+    background:linear-gradient(135deg, #00ffcc, #00aa88);
+    border:none;
+    border-radius:25px;
+    color:black;
+    font-weight:bold;
+    cursor:pointer;
+    font-size:16px;
+    box-shadow:0 4px 15px rgba(0,255,204,0.3);
+    transition:all 0.3s;
+}
+
+.results-btn:hover{
+    transform:scale(1.05);
+    box-shadow:0 6px 20px rgba(0,255,204,0.4);
+}
+
+/* Results Modal */
+.results-modal{
+    display:none;
+    position:fixed;
+    top:0;
+    left:0;
+    right:0;
+    bottom:0;
+    background:rgba(0,0,0,0.9);
+    z-index:2000;
+    overflow-y:auto;
+    padding:20px;
+}
+
+.results-modal.active{
+    display:block;
+}
+
+.results-content{
+    max-width:800px;
+    margin:50px auto;
+    background:rgba(255,255,255,0.05);
+    border-radius:15px;
+    padding:20px;
+    backdrop-filter:blur(10px);
+    border:1px solid rgba(255,255,255,0.1);
+}
+
+.results-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:20px;
+    padding-bottom:15px;
+    border-bottom:1px solid rgba(255,255,255,0.1);
+}
+
+.close-results{
+    font-size:30px;
+    cursor:pointer;
+    color:#ff4444;
+    transition:transform 0.2s;
+}
+
+.close-results:hover{
+    transform:scale(1.2);
+}
+
+.results-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(150px, 1fr));
+    gap:10px;
+    margin-bottom:20px;
+}
+
+.result-item{
+    background:rgba(255,255,255,0.03);
+    padding:10px;
+    border-radius:8px;
+    text-align:center;
+    border:1px solid rgba(255,255,255,0.1);
+}
+
+.result-item.correct{
+    border-color:#00ff88;
+    background:rgba(0,255,136,0.1);
+}
+
+.result-item.wrong{
+    border-color:#ff4444;
+    background:rgba(255,68,68,0.1);
+}
+
+.result-item.unanswered{
+    border-color:#888;
+    background:rgba(136,136,136,0.1);
+}
+
+.result-summary{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:15px;
+    margin-top:20px;
+}
+
+.summary-card{
+    background:rgba(255,255,255,0.05);
+    padding:15px;
+    border-radius:10px;
+    text-align:center;
+}
+
+.summary-card h3{
+    color:#00ffcc;
+    margin-bottom:10px;
+}
+
+.summary-card .value{
+    font-size:24px;
+    font-weight:bold;
+}
+
+/* Scrollbar Styling */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: rgba(255,255,255,0.05);
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(0,255,204,0.3);
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(0,255,204,0.5);
+}
+
+/* 📱 Mobile */
+@media(max-width:768px){
+    body{
+        padding-top:100px;
+    }
+    
+    .fixed-question-header label {
+        font-size:14px;
+    }
+    
+    .omr-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap:8px;
+    }
+    
+    .question-row {
+        padding:8px;
+        font-size:13px;
+    }
+    
+    .bubble {
+        max-width:35px;
+        font-size:11px;
+    }
+    
+    .check-btn {
+        padding:5px 10px;
+        font-size:11px;
+    }
+    
+    .stats {
+        grid-template-columns: 1fr;
+        gap:8px;
+    }
+    
+    .results-grid {
+        grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    }
+    
+    .results-btn {
+        padding:10px 20px;
+        font-size:14px;
+    }
+}
+
+@media(max-width:480px){
+    body{
+        padding-top:80px;
+    }
+    
+    .fixed-question-box {
+        padding:10px;
+    }
+    
+    .mode-buttons {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .mode-buttons button {
+        padding:10px;
+        font-size:13px;
+    }
+    
+    .omr-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .options {
+        gap:6px;
+    }
+    
+    .bubble {
+        max-width:30px;
+        font-size:10px;
+    }
+    
+    .header h2 {
+        font-size:20px;
+    }
+    
+    .timer {
+        font-size:14px;
+    }
+    
+    .results-content {
+        margin:20px;
+    }
+    
+    .result-summary {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media(max-width:360px){
+    .bubble {
+        max-width:28px;
+    }
+    
+    .check-btn {
+        padding:4px 8px;
+        font-size:10px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<!-- Fixed Question Box at Top -->
+<div class="fixed-question-box">
+    <div class="fixed-question-header">
+        <label>📋 Questions Reference (Always Visible)</label>
+        <button class="toggle-fixed-question" onclick="toggleFixedQuestion()">Toggle</button>
+    </div>
+    <div class="fixed-question-content expanded" id="fixedQuestionContent">
+        <textarea class="fixed-textarea" placeholder="Paste your MCQ questions here for easy reference while taking the exam...&#10;&#10;Example:&#10;1. What is the capital of Bangladesh?&#10;A) Dhaka&#10;B) Chittagong&#10;C) Khulna&#10;D) Rajshahi&#10;&#10;2. Who is the founder of Bangladesh?&#10;A) Sheikh Mujibur Rahman&#10;B) Ziaur Rahman&#10;C) Huseyn Shaheed Suhrawardy&#10;D) A. K. Fazlul Huq"></textarea>
+    </div>
+</div>
+
+<div class="container">
+    <div class="header">
+        <h2>📝 OMR Exam System</h2>
+    </div>
+
+    <!-- Modes -->
+    <div class="mode-buttons">
+        <button onclick="generateExam(40)">Mode 1 (40 MCQ)</button>
+        <button onclick="generateExam(80)">Mode 2 (80 MCQ)</button>
+        <button onclick="generateExam(140)">Mode 3 (140 MCQ)</button>
+        <button onclick="generateExam(200)">Mode 4 (200 MCQ)</button>
+    </div>
+
+    <!-- Exam -->
+    <div class="exam-sheet">
+        <div class="timer">⏳ Time: <span id="time">30:00</span></div>
+        <div class="omr-grid" id="omrGrid"></div>
+
+        <div class="stats">
+            <div class="stat-item">✅ Right: <span id="rightCount">0</span></div>
+            <div class="stat-item">❌ Wrong: <span id="wrongCount">0</span></div>
+            <div class="stat-item">📊 Total: <span id="totalCount">0</span></div>
+        </div>
+    </div>
+</div>
+
+<!-- Question Box - Fixed at Bottom -->
+<div class="question-box" id="questionBox">
+    <div class="question-box-header" onclick="toggleQuestionBox()">
+        <label>DEV by K NAiM HOSSAiN</label>
+        <span class="toggle-icon">⬆</span>
+    </div>
+    <textarea placeholder="Paste additional MCQ questions here..." id="questionText"></textarea>
+</div>
+
+<!-- Results Button -->
+<div class="results-btn-container">
+    <button class="results-btn" onclick="showResults()">📊 View Results</button>
+</div>
+
+<!-- Results Modal -->
+<div class="results-modal" id="resultsModal">
+    <div class="results-content">
+        <div class="results-header">
+            <h2>📊 Exam Results</h2>
+            <span class="close-results" onclick="closeResults()">✕</span>
+        </div>
+        
+        <div class="results-grid" id="resultsGrid"></div>
+        
+        <div class="result-summary">
+            <div class="summary-card">
+                <h3>✅ Correct</h3>
+                <div class="value" id="summaryCorrect">0</div>
+            </div>
+            <div class="summary-card">
+                <h3>❌ Incorrect</h3>
+                <div class="value" id="summaryWrong">0</div>
+            </div>
+            <div class="summary-card">
+                <h3>📊 Score</h3>
+                <div class="value" id="summaryScore">0%</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const omrGrid = document.getElementById("omrGrid");
+
+function generateExam(count){
+    omrGrid.innerHTML = "";
+    resetStats();
+    
+    // Adjust grid columns based on screen size and question count
+    updateGridLayout(count);
+    
+    for(let i=1;i<=count;i++){
+        const row = document.createElement("div");
+        row.className = "question-row";
+        row.dataset.questionId = i;
+
+        row.innerHTML = `
+            <div class="question-number">Question ${i}</div>
+            <div class="options">
+                <div class="bubble" data-option="A">A</div>
+                <div class="bubble" data-option="B">B</div>
+                <div class="bubble" data-option="C">C</div>
+                <div class="bubble" data-option="D">D</div>
+            </div>
+            <div class="check-buttons">
+                <button class="check-btn right-btn">Right</button>
+                <button class="check-btn wrong-btn">Wrong</button>
+            </div>
+        `;
+
+        omrGrid.appendChild(row);
+    }
+
+    attachEvents();
+}
+
+function updateGridLayout(count) {
+    const width = window.innerWidth;
+    let columns;
+    
+    if (width <= 480) {
+        columns = 1;
+    } else if (width <= 768) {
+        columns = 2;
+    } else if (count <= 40) {
+        columns = 4;
+    } else if (count <= 80) {
+        columns = 4;
+    } else if (count <= 140) {
+        columns = 5;
+    } else {
+        columns = 6;
+    }
+    
+    omrGrid.style.gridTemplateColumns = `repeat(${columns}, 1fr)`;
+}
+
+function attachEvents(){
+    document.querySelectorAll(".bubble").forEach(bubble=>{
+        bubble.onclick = ()=>{
+            const row = bubble.closest(".question-row");
+            
+            // If already locked, don't allow changes
+            if (row.classList.contains("locked")) {
+                return;
+            }
+            
+            // Clear previous selection
+            row.querySelectorAll(".bubble").forEach(b=>b.classList.remove("selected"));
+            
+            // Mark this bubble as selected
+            bubble.classList.add("selected");
+            
+            // Store the selected answer
+            row.dataset.selectedAnswer = bubble.dataset.option;
+            
+            // Lock the row immediately after selection
+            row.classList.add("locked");
+        };
+    });
+
+    document.querySelectorAll(".question-row").forEach(row=>{
+        row.querySelector(".right-btn").onclick = ()=>{
+            row.dataset.status="right";
+            row.classList.add("correct-mark");
+            row.classList.remove("wrong-mark");
+            updateStats();
+        };
+
+        row.querySelector(".wrong-btn").onclick = ()=>{
+            row.dataset.status="wrong";
+            row.classList.add("wrong-mark");
+            row.classList.remove("correct-mark");
+            updateStats();
+        };
+    });
+}
+
+function updateStats(){
+    const right = document.querySelectorAll('[data-status="right"]').length;
+    const wrong = document.querySelectorAll('[data-status="wrong"]').length;
+    const answered = right + wrong;
+    const total = document.querySelectorAll(".question-row").length;
+    const unanswered = total - answered;
+
+    document.getElementById("rightCount").textContent = right;
+    document.getElementById("wrongCount").textContent = wrong;
+    document.getElementById("totalCount").textContent = `${answered}/${total}`;
+}
+
+function resetStats(){
+    document.getElementById("rightCount").textContent = "0";
+    document.getElementById("wrongCount").textContent = "0";
+    document.getElementById("totalCount").textContent = "0";
+}
+
+// Toggle Fixed Question Box
+function toggleFixedQuestion() {
+    const content = document.getElementById("fixedQuestionContent");
+    content.classList.toggle("expanded");
+}
+
+// Toggle Question Box
+function toggleQuestionBox() {
+    const questionBox = document.getElementById("questionBox");
+    questionBox.classList.toggle("expanded");
+}
+
+// Timer (30 min)
+let timeLeft = 1800;
+setInterval(()=>{
+    if(timeLeft>0){
+        timeLeft--;
+        const minutes = Math.floor(timeLeft / 60);
+        const seconds = timeLeft % 60;
+        document.getElementById("time").textContent = 
+            `${minutes}:${seconds.toString().padStart(2, '0')}`;
+    }
+},1000);
+
+// Handle window resize
+window.addEventListener('resize', () => {
+    const count = document.querySelectorAll('.question-row').length;
+    if (count > 0) {
+        updateGridLayout(count);
+    }
+});
+
+// Show Results
+function showResults() {
+    const modal = document.getElementById("resultsModal");
+    const resultsGrid = document.getElementById("resultsGrid");
+    
+    // Clear previous results
+    resultsGrid.innerHTML = "";
+    
+    // Collect all question data
+    const questions = document.querySelectorAll(".question-row");
+    let rightCount = 0;
+    let wrongCount = 0;
+    
+    questions.forEach((question, index) => {
+        const questionId = index + 1;
+        const selectedAnswer = question.dataset.selectedAnswer || "N/A";
+        const status = question.dataset.status || "unanswered";
+        
+        // Create result item
+        const resultItem = document.createElement("div");
+        resultItem.className = `result-item ${status}`;
+        
+        let statusIcon = "⭕";
+        if (status === "right") {
+            statusIcon = "✅";
+            rightCount++;
+        } else if (status === "wrong") {
+            statusIcon = "❌";
+            wrongCount++;
+        }
+        
+        resultItem.innerHTML = `
+            <div style="font-weight:bold; margin-bottom:5px;">Q${questionId}</div>
+            <div style="font-size:12px;">Answer: ${selectedAnswer}</div>
+            <div style="margin-top:5px;">${statusIcon}</div>
+        `;
+        
+        resultsGrid.appendChild(resultItem);
+    });
+    
+    // Update summary
+    const total = questions.length;
+    const score = total > 0 ? Math.round((rightCount / total) * 100) : 0;
+    
+    document.getElementById("summaryCorrect").textContent = rightCount;
+    document.getElementById("summaryWrong").textContent = wrongCount;
+    document.getElementById("summaryScore").textContent = `${score}%`;
+    
+    // Show modal
+    modal.classList.add("active");
+}
+
+// Close Results
+function closeResults() {
+    document.getElementById("resultsModal").classList.remove("active");
+}
+
+// Close modal when clicking outside
+document.getElementById("resultsModal").addEventListener('click', function(e) {
+    if (e.target === this) {
+        closeResults();
+    }
+});
+
+// Default mode
+generateExam(40);
+</script>
+<section>
+    <!-- Footer Social Panel -->
+<section class="social-panel">
+  <div class="social-buttons">
+    <a href="https://www.facebook.com/knaimhossain" target="_blank" class="social-btn fb">F</a>
+    <a href="https://www.instagram.com/knaim_15/" target="_blank" class="social-btn ig">I</a>
+    <a href="https://www.youtube.com/@knaimshow" target="_blank" class="social-btn yt">Y</a>
+    <a href="https://discord.com/" target="_blank" class="social-btn dc">D</a>
+  </div>
+</section>
+
+<style>
+/* Social Panel Styles */
+.social-panel {
+    position: fixed;
+    bottom: 10px; /* screen er nich e thakbe */
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.5); /* transparent black */
+    padding: 5px 15px;
+    border-radius: 25px;
+    z-index: 9999;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.social-buttons {
+    display: flex;
+    gap: 10px;
+}
+
+.social-btn {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    font-weight: bold;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    font-family: Arial, sans-serif;
+}
+
+.social-btn:hover {
+    background: #fff;
+    color: #000;
+    transform: scale(1.2);
+}
+
+/* Optional: specific brand colors on hover */
+.social-btn.fb:hover { background: #1877f2; color: #fff; }
+.social-btn.ig:hover { background: #e1306c; color: #fff; }
+.social-btn.yt:hover { background: #ff0000; color: #fff; }
+.social-btn.dc:hover { background: #5865f2; color: #fff; }
+</style>
+
+</section>
+</body>
+</html>
